@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:">
+<title>PixelMotion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:#11131b;color:#f4eee4;font:15px system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1152px,94vw,calc((100svh - 200px)*1.778));min-width:min(94vw,580px);padding:18px 0}
+header,footer,.track,.options{display:flex;align-items:center;gap:12px}
+header,footer{justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:15px}
+header span{font:bold 12px monospace;letter-spacing:.13em;color:#fbb86c}
+header span:before{content:'';display:inline-block;width:8px;height:8px;margin-right:10px;background:#ffa664;box-shadow:-3px 3px #b65d44}
+h1{font-size:21px;margin:0;letter-spacing:.06em}
+canvas{width:100%;height:auto;image-rendering:pixelated;display:block;outline:1px solid #41404c}
+.track{margin:14px 0}
+button{background:#22252f;border:1px solid #444752;border-radius:7px;padding:8px 14px;color:#edeef5;cursor:pointer;font:inherit;white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button:hover{border-color:#fbb86c}
+#play{color:#211812;font-weight:bold;background:#fbb86c;border-color:#fbb86c}
+input{min-width:10px;flex:1;accent-color:#fbb86c;cursor:pointer}
+output{font:13px monospace;white-space:nowrap;color:#d3d5df}
+.options{gap:8px;flex-wrap:wrap}
+.options button:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:#686b78}
+.options [aria-pressed=true]{color:#ffce91;background:#342a25;border-color:#92613b}
+.options [aria-pressed=true]:before{background:#fbb86c}
+#clean{border-color:#797888}
+small{color:#b7b7c6;line-height:1.6}
+@media(max-width:620px){button{padding:8px;font-size:13px}h1{font-size:18px}output{font-size:11px}footer{gap:9px}.track{gap:6px}}
+</style>
+<main>
+<header><span>PIXELMOTION</span><h1 id="name">正在加载…</h1></header>
+<canvas id="screen" width="1152" height="648" aria-label="游戏场景动画"></canvas>
+<div class="track">
+<button id="play" disabled>暂停</button>
+<input type="range" min="0" value="0" id="seek" aria-label="播放位置">
+<output id="clock"></output>
+</div>
+<footer><div class="options">
+<button id="clean">只看动作</button>
+<button id="fx" aria-pressed="true"></button>
+<button id="shake" aria-pressed="true">镜头震动</button>
+<button id="sound" aria-pressed="false">声音</button>
+</div>
+<small id="note">开关只影响预览，角色图集保持不变。</small></footer>
+</main>
+<script type="application/json" id="data">/*PLAYER_DATA*/</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const data=JSON.parse(el('data').textContent);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state={fx:data.fx.some(Boolean),shake:!reduced && data.offsets.some(Boolean),sound:false};
+const controls=['fx','shake','sound'];
+const duration=data.frames.length*data.tick;
+const seek=el('seek'),play=el('play'),canvas=el('screen'),ctx=canvas.getContext('2d');
+const sound=new Audio();
+if(data.sound){sound.src=data.sound;sound.loop=true;sound.volume=.7}
+async function load(src){const i=new Image();i.src=src;await i.decode();return i}
+async function tiles(list){await Promise.all(list.map(async p=>{if(p)p[2]=await load(p[2])}))}
+async function init(){
+  const [bg]=await Promise.all([load(data.bg),tiles(data.frames),tiles(data.fx)]);
+  canvas.width=bg.width;canvas.height=bg.height;
+  ctx.imageSmoothingEnabled=false;
+  document.title=data.title+' · PixelMotion';
+  el('name').textContent=data.title;el('fx').textContent=data.label;
+  el('fx').hidden=!state.fx;el('sound').hidden=!data.sound;
+  el('shake').hidden=!data.offsets.some(Boolean);
+  el('clean').hidden=controls.every(k=>el(k).hidden);
+  seek.max=data.frames.length-1;play.disabled=false;
+  const buffer=document.createElement('canvas');
+  buffer.width=bg.width;buffer.height=bg.height;
+  const layer=buffer.getContext('2d');
+  let pos=0,origin=performance.now(),running=!reduced,last=-1;
+  let saved={...state,shake:data.offsets.some(Boolean)&&!reduced};
+  function paint(force=false){
+    const i=Math.min(+seek.max,Math.floor(pos/data.tick));
+    if(i===last&&!force)return;
+    last=i;seek.value=i;
+    el('clock').textContent=(i*data.tick/1000).toFixed(2)+' / '+(duration/1000).toFixed(2)+' s';
+    layer.drawImage(bg,0,0);
+    for(const p of [data.frames[i],state.fx&&data.fx[i]])if(p)layer.drawImage(p[2],p[0],p[1]);
+    const dy=state.shake?data.offsets[i]:0;
+    ctx.drawImage(buffer,0,dy);
+    if(dy!==0){
+      const y=dy>0?0:bg.height-1;
+      ctx.drawImage(buffer,0,y,bg.width,1,0,dy>0?0:bg.height+dy,bg.width,Math.abs(dy));
+    }
+  }
+  function update(){
+    play.textContent=running?'暂停':'播放';
+    controls.forEach(k=>el(k).setAttribute('aria-pressed',state[k]));
+    el('clean').textContent=controls.some(k=>state[k])?'只看动作':'恢复反馈';
+    paint(true);
+  }
+  function sync(){
+    origin=performance.now()-pos;
+    if(!state.sound||!running){sound.pause();return}
+    sound.currentTime=pos/1000;
+    sound.play().catch(err=>{
+      if(err.name==='AbortError')return;
+      state.sound=false;el('note').textContent='声音无法播放，仍可查看动作。';update();
+    });
+  }
+  function tick(now){
+    if(running){
+      pos=state.sound&&!sound.paused?sound.currentTime*1000%duration:Math.max(0,now-origin)%duration;
+      paint();
+    }
+    requestAnimationFrame(tick);
+  }
+  controls.forEach(k=>el(k).onclick=()=>{
+    if(state[k])saved={...state};
+    state[k]=!state[k];if(k==='sound')sync();update();
+  });
+  el('clean').onclick=()=>{
+    if(controls.some(k=>state[k])){
+      saved={...state};controls.forEach(k=>state[k]=false);
+    }else{
+      Object.assign(state,saved);
+      if(!controls.some(k=>state[k]))controls.forEach(k=>state[k]=!el(k).hidden);
+    }
+    sync();update();
+  };
+  play.onclick=()=>{running=!running;sync();update()};
+  seek.oninput=()=>{running=false;pos=+seek.value*data.tick;sync();update()};
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){running=false;sync();update()}
+  });
+  update();requestAnimationFrame(tick);
+}
+init().catch(()=>{el('name').textContent='预览加载失败，请用浏览器打开完整文件。'});
+</script>
+</html>

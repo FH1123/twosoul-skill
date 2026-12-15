@@ -1,0 +1,38 @@
+{
+  "config": {
+    "wind": 9,
+    "from_wind": 1,
+    "scarf": "poppy",
+    "hat": "mint",
+    "head": null,
+    "tick_ms": 40
+  },
+  "frame_size": [
+    112,
+    88
+  ],
+  "grid": [
+    4,
+    4
+  ],
+  "count": 16,
+  "order": "row-major, top-left",
+  "pivot_px_from_top_left": [
+    60,
+    80
+  ],
+  "delta_x_per_tick": 5,
+  "contact_frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "body_sha256": "96671c7a0323206c6a9328ee67d8e29028b599e4a7ec64a49a215c726b387d78"
+}

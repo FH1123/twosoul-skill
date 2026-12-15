@@ -1,0 +1,4 @@
+interface:
+  display_name: "PixelMotion 像素动画"
+  short_description: "做横版像素角色，挑动作提示词，用独立角度图选装备方向，再看全身游戏预览"
+  default_prompt: "请用 $pixel-motion 帮我做横版像素角色动画。"
