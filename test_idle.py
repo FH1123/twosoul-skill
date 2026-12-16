@@ -9,7 +9,7 @@ import unittest
 from tempfile import TemporaryDirectory
 from PIL import Image, ImageChops, ImageSequence, ImageStat
 
-sys.path.insert(0, str(Path(__file__).parent / "skills/pixel-motion/scripts"))
+sys.path.insert(0, str(Path(__file__).parent / "skills/fh-pixel-motion/scripts"))
 from idle import Idle, N, export, pivot
 from idle_demo import example
 from islands import inspect_frame
@@ -33,6 +33,17 @@ class IdleTest(unittest.TestCase):
         self.assertEqual(original.size, assembled.size)
         for i in (0, 12, 36):
             self.assertEqual(original.solve(i), assembled.solve(i))
+
+    def test_idle_rechecks_planned_visible_layers(self):
+        cfg = json.loads(self.path.read_text())
+        with Image.open(self.path.parent / cfg["reference"]) as guide:
+            x, y = next((x,y) for y in range(guide.height) for x in range(guide.width)
+                        if guide.getpixel((x,y))[3] >= 128)
+        cfg.setdefault("structure", {})["guide_visibility"] = {
+            "top":{"layers":["shinN"],"points":[[x,y]]}}
+        self.path.write_text(json.dumps(cfg))
+        with self.assertRaisesRegex(ValueError, "Guide visibility failed"):
+            Idle(self.path)
 
     def test_chains_and_feet(self):
         for path in (self.path, example(self.root/"traveller", True)):
@@ -111,6 +122,9 @@ class IdleTest(unittest.TestCase):
                                                        frame.convert("RGBa")).getbbox(alpha_only=False))
 
     def test_motion_atlas_and_timing(self):
+        cfg = json.loads(self.path.read_text())
+        cfg["idle"]["visibility"] = {"eye":{"layers":["head"],"points":[[68,45]]}}
+        self.path.write_text(json.dumps(cfg))
         out = self.root/"out"
         frames = export(self.path,out)
         data = json.loads((out/"idle.json").read_text())
@@ -119,6 +133,18 @@ class IdleTest(unittest.TestCase):
         self.assertTrue(checks["native"]["has_transparency"])
         self.assertFalse(checks["preview"]["has_transparency"])
         self.assertIn("joint_armN", checks["preview"]["regions"])
+        self.assertEqual(checks["occlusion"]["checked_frames"],48)
+        self.assertEqual(checks["occlusion"]["anchors"][0][0],"eye")
+        self.assertTrue(any(a[0]=="auto/head" for a in checks["occlusion"]["anchors"]))
+        self.assertFalse(checks["appearance"]["review"])
+        for source in ("native","preview"):
+            self.assertIn("shoulder", checks[source]["regions"])
+            self.assertIn("review", checks[source]["head_cadence"])
+        motion = checks["joint_motion"]
+        self.assertEqual(len(motion["angles_deg"]), N)
+        self.assertIn("knee/shinN", motion["angles_deg"][0])
+        self.assertIn("ankle/shoeF", motion["angles_deg"][0])
+        self.assertTrue(motion["loop"])
         self.assertIn("loop_step", checks["native"]["regions"]["head_core"])
         self.assertEqual((data["total_ms"],len(data["joints"])),(2400,48))
         with Image.open(out/"idle.gif") as gif:
@@ -164,6 +190,9 @@ class IdleTest(unittest.TestCase):
                 compare(out,stand,origin,50,N,{})
 
     def test_face_preserves_a_real_occluder(self):
+        cfg = json.loads(self.path.read_text())
+        cfg["idle"]["visibility"] = {"eye":{"layers":["head"],"points":[[68,45]],"radius":0}}
+        self.path.write_text(json.dumps(cfg))
         rig = Idle(self.path)
         state = rig.solve(0)
         x,y = rig.face_origin(state)
@@ -173,6 +202,7 @@ class IdleTest(unittest.TestCase):
         bounds = full.getbbox()
         rig.tiles["collar"] = (bounds,full.crop(bounds))
         self.assertEqual(rig.raster(state).getpixel((x+2,y+2)),(255,0,255,255))
+        self.assertEqual(rig.pose_checks["occlusion"][0]["covered_by"],["collar"])
 
     def test_missing_joint_even_behind_coat(self):
         spec = json.loads(self.path.read_text())

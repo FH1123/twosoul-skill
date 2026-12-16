@@ -1,0 +1,460 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PixelMotion Archetype Blueprint v1",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "category",
+    "scope",
+    "meta",
+    "topology",
+    "timing",
+    "key_poses",
+    "upper_policy",
+    "secondary",
+    "defaults"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{2,48}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "category": {
+      "enum": [
+        "locomotion",
+        "idle",
+        "jump",
+        "attack",
+        "custom"
+      ]
+    },
+    "scope": {
+      "enum": [
+        "formal",
+        "draft"
+      ]
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "title",
+        "summary",
+        "tags",
+        "silhouette_intent"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2
+        },
+        "silhouette_intent": {
+          "type": "string",
+          "description": "一句话写清遮住名字后，单看静态剪影该一眼认出的姿态特征"
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "authored",
+                "reference_extracted",
+                "derived"
+              ]
+            },
+            "ref": {
+              "type": "string"
+            },
+            "derived_from": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "topology": {
+      "type": "object",
+      "required": [
+        "symmetry",
+        "contact_mode",
+        "duty_factor",
+        "hip_mode"
+      ],
+      "properties": {
+        "symmetry": {
+          "enum": [
+            "bilateral_half",
+            "full"
+          ]
+        },
+        "contact_mode": {
+          "enum": [
+            "full_roll",
+            "midfoot_push",
+            "tiptoe_tap",
+            "flat_heavy"
+          ]
+        },
+        "duty_factor": {
+          "type": "number",
+          "minimum": 0.12,
+          "maximum": 0.72,
+          "description": "单脚在一个完整周期中的触地时长占比：<0.5 为跑步（含腾空），>=0.5 为走路（含双脚同时着地）"
+        },
+        "hip_mode": {
+          "enum": [
+            "spring_run",
+            "glide_high",
+            "crouch_flat",
+            "pendulum_walk"
+          ]
+        },
+        "allow_root_x_surge": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "timing": {
+      "type": "object",
+      "required": [
+        "loop",
+        "default_cycle_ms",
+        "swing_curve",
+        "flight_hang"
+      ],
+      "properties": {
+        "loop": {
+          "type": "boolean"
+        },
+        "default_cycle_ms": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 3600
+        },
+        "swing_curve": {
+          "enum": [
+            "linear",
+            "smooth_pullback",
+            "snappy_whip",
+            "float_arc",
+            "relaxed_sine"
+          ]
+        },
+        "flight_hang": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 0.65,
+          "description": "腾空最高点滞留权重：0 为匀称抛物线，0.35–0.55 为轻功踏风的滞空悬浮感"
+        },
+        "hip_phase_lead": {
+          "type": "number",
+          "minimum": -0.1,
+          "maximum": 0.1,
+          "description": "骨盆起伏相对脚部相位的提前/滞后量"
+        },
+        "asymmetry_ratio": {
+          "type": "number",
+          "minimum": 0.35,
+          "maximum": 0.65,
+          "default": 0.5,
+          "description": "左右半步时长比：0.5 为对称，偏移可用于重步/跛行节奏"
+        }
+      }
+    },
+    "upper_policy": {
+      "type": "object",
+      "required": [
+        "arm_mode",
+        "weapon_behavior",
+        "spine_twist_deg"
+      ],
+      "properties": {
+        "arm_mode": {
+          "enum": [
+            "active_pump",
+            "spread_glide",
+            "trail_back",
+            "relaxed_swing",
+            "manual_keyed"
+          ]
+        },
+        "weapon_behavior": {
+          "enum": [
+            "follow_arm",
+            "lock_selected_angle",
+            "trail_clear_hem",
+            "two_hand_carry",
+            "free"
+          ]
+        },
+        "spine_twist_deg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 25
+        },
+        "shoulder_bob_ratio": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 0.08
+        },
+        "weapon_lag_frames": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 3.0
+        }
+      }
+    },
+    "key_poses": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "phase",
+          "tag",
+          "signature",
+          "hip",
+          "lead_leg",
+          "trail_leg",
+          "arms"
+        ],
+        "properties": {
+          "phase": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMaximum": 1
+          },
+          "tag": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "boolean",
+            "description": "true 表示该拍是代表本演法静态剪影辨识度的标志性关键姿势"
+          },
+          "curve_to_next": {
+            "enum": [
+              "smooth",
+              "ease_in",
+              "ease_out",
+              "snap",
+              "hold"
+            ],
+            "default": "smooth"
+          },
+          "hip": {
+            "type": "object",
+            "required": [
+              "y_delta",
+              "x_surge",
+              "torso_lean_deg",
+              "head_pitch_deg"
+            ],
+            "properties": {
+              "y_delta": {
+                "type": "number",
+                "description": "相对站姿骨盆高度变化（单位：leg_len，负为下蹲，正为拔高）"
+              },
+              "x_surge": {
+                "type": "number",
+                "description": "相对匀速前进中心的水平微冲（单位：leg_len）"
+              },
+              "torso_lean_deg": {
+                "type": "number"
+              },
+              "head_pitch_deg": {
+                "type": "number"
+              }
+            }
+          },
+          "lead_leg": {
+            "$ref": "#/$defs/leg_state"
+          },
+          "trail_leg": {
+            "$ref": "#/$defs/leg_state"
+          },
+          "arms": {
+            "type": "object",
+            "required": [
+              "off_arm",
+              "weapon_arm"
+            ],
+            "properties": {
+              "off_arm": {
+                "$ref": "#/$defs/arm_state"
+              },
+              "weapon_arm": {
+                "$ref": "#/$defs/arm_state"
+              }
+            }
+          },
+          "order_hint": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "contains": {
+        "type": "object",
+        "required": [
+          "signature"
+        ],
+        "properties": {
+          "signature": {
+            "const": true
+          }
+        }
+      },
+      "minContains": 1,
+      "maxContains": 2
+    },
+    "secondary": {
+      "type": "object",
+      "required": [
+        "amp_scale",
+        "phase_delay_scale",
+        "trail_bias_deg"
+      ],
+      "properties": {
+        "amp_scale": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 2.0
+        },
+        "phase_delay_scale": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 2.0
+        },
+        "trail_bias_deg": {
+          "type": "number",
+          "description": "迎风常驻后扬偏置角（如疾行/踏风衣发向后拉平）"
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "required": [
+        "stride_ratio",
+        "speed_leg_per_sec",
+        "clearance_ratio"
+      ],
+      "properties": {
+        "stride_ratio": {
+          "type": "number",
+          "description": "单半步地面跨距 / leg_len",
+          "exclusiveMinimum": 0
+        },
+        "speed_leg_per_sec": {
+          "type": "number",
+          "description": "推荐前进速度（单位：腿长/秒）；外部锁定绝对速度时按此反推步频或步幅",
+          "exclusiveMinimum": 0
+        },
+        "clearance_ratio": {
+          "type": "number",
+          "description": "摆动脚最高离地高度 / leg_len",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "供 idle / jump / attack / custom 扩展专用字段，locomotion 忽略"
+    }
+  },
+  "$defs": {
+    "leg_state": {
+      "type": "object",
+      "required": [
+        "grounded",
+        "foot_x",
+        "foot_y",
+        "foot_pitch_deg"
+      ],
+      "properties": {
+        "grounded": {
+          "type": "boolean"
+        },
+        "anchor": {
+          "enum": [
+            "heel",
+            "flat",
+            "ball",
+            "toe",
+            "none"
+          ],
+          "default": "none"
+        },
+        "foot_x": {
+          "type": "number",
+          "description": "相对骨盆的水平位置（leg_len，+前 -后）；支撑期由支点锁地公式精确覆盖"
+        },
+        "foot_y": {
+          "type": "number",
+          "minimum": 0.0,
+          "description": "脚底最低点离地高度（leg_len，grounded=true 时强制为 0）"
+        },
+        "foot_pitch_deg": {
+          "type": "number",
+          "description": "+抬跟蹬地，0平放，-翘脚尖"
+        },
+        "knee_tuck_bias": {
+          "type": "number",
+          "minimum": -0.2,
+          "maximum": 0.3,
+          "default": 0.0
+        }
+      }
+    },
+    "arm_state": {
+      "type": "object",
+      "required": [
+        "shoulder_forward_deg",
+        "elbow_flex_deg"
+      ],
+      "properties": {
+        "shoulder_forward_deg": {
+          "type": "number"
+        },
+        "elbow_flex_deg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 145
+        },
+        "wrist_offset_deg": {
+          "type": "number",
+          "default": 0
+        },
+        "hand_style": {
+          "type": "string",
+          "default": "default"
+        },
+        "weapon_clear_deg": {
+          "type": "number",
+          "description": "当武器按选角或跟随手腕时，相对衣摆的额外分离偏角"
+        }
+      }
+    }
+  }
+}

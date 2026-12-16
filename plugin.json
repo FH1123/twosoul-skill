@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "pixel-motion",
-  "version": "0.1.0-alpha.38",
-  "description": "用参考图生成可动的横版像素角色，选动作、用独立方向图微调装备，再看游戏场景预览。"
+  "name": "fh-pixel-motion",
+  "version": "0.2.0-alpha.3",
+  "description": "制作横版像素角色，辅助动画与逐帧检查，保存并重开可编辑的移动工程。"
 }

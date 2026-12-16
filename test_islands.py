@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent / "skills" / "pixel-motion" / "scripts"))
+sys.path.insert(0, str(Path(__file__).parent / "skills" / "fh-pixel-motion" / "scripts"))
 from islands import inspect, inspect_frame
 
 

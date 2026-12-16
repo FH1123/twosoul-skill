@@ -6,7 +6,7 @@ import unittest
 from PIL import Image, ImageChops
 
 PACKAGE = Path(__file__).resolve().parent
-SKILL = PACKAGE / "skills" / "pixel-motion"
+SKILL = PACKAGE / "skills" / "fh-pixel-motion"
 CASES = SKILL / "assets" / "cases"
 sys.path.insert(0, str(SKILL / "scripts"))
 import regions

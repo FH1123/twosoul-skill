@@ -8,7 +8,7 @@ import unittest
 
 from PIL import Image, ImageChops
 
-SCRIPT = Path(__file__).resolve().parent/'skills'/'pixel-motion'/'scripts'/'run.py'
+SCRIPT = Path(__file__).resolve().parent/'skills'/'fh-pixel-motion'/'scripts'/'run.py'
 
 
 class RunTests(unittest.TestCase):

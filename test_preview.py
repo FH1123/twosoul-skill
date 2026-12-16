@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, str(Path(__file__).parent / "skills/pixel-motion/scripts"))
+sys.path.insert(0, str(Path(__file__).parent / "skills/fh-pixel-motion/scripts"))
 from preview import layout, read_frames, repeat_loops, save_gif, save_webp
 
 

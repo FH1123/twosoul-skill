@@ -7,12 +7,12 @@ import tempfile
 import unittest
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent / "skills/pixel-motion/scripts"))
+sys.path.insert(0, str(Path(__file__).parent / "skills/fh-pixel-motion/scripts"))
 from idle_demo import example
 from proportions import freeze
 from rig import verify
 from sheet_regions import explain, separate
-from sheets import unpack
+from sheets import unpack, native_guide
 
 
 class SheetTests(unittest.TestCase):
@@ -86,6 +86,75 @@ class SheetTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             freeze(self.cfg, self.plan)
         with self.assertRaisesRegex(ValueError, "Layout changed.*body"):
+            self.build()
+        self.assertFalse(self.out.exists())
+
+    def guided(self):
+        guide = Image.new("RGBA", (112,120))
+        guide.paste("red", (40,12,56,108))
+        file = self.root/"native.png"
+        guide.save(file)
+        self.cfg["guide"] = dict(file=file.name,sha256=hashlib.sha256(file.read_bytes()).hexdigest())
+        self.cfg["sheets"][0]["fit_axis"] = {"arm":"width", "tuft":"height"}
+        self.sheet.paste((0,0,0,0),(48,0,144,100))
+        self.sheet.paste("#87abcd",(50,12,94,26))
+        self.sheet.paste("#ffa040",(98,2,107,20))
+        self.plan_first()
+
+    def test_block_covered_guide_region_and_keep_diagnostics(self):
+        self.cfg["structure"] = {"joints":{"arm":[3,1]}, "guide_visibility":{
+            "edge":{"layers":["body"],"points":[[54,42]],"radius":0}}}
+        self.guided()
+        with self.assertRaisesRegex(ValueError,"Guide visibility failed"):
+            self.build()
+        check = self.out / "check"
+        report = json.loads((check/"joints.json").read_text())["guide_visibility"]
+        self.assertEqual(report["regions"]["edge"]["misses"][0]["covered_by"], ["arm"])
+        self.assertTrue((check/"reference-vs-rest.png").exists())
+
+    def test_cannot_move_landmark_to_match_bad_assembly(self):
+        self.cfg["structure"] = {"joints":{"arm":[3,1]}, "guide_visibility":{
+            "edge":{"layers":["body"],"points":[[54,42]]}}}
+        self.guided()
+        self.cfg["structure"]["guide_visibility"]["edge"]["points"] = [[45,42]]
+        with self.assertRaisesRegex(ValueError,"Layout changed"):
+            self.build()
+
+    def test_native_guide_and_different_scales_on_one_page(self):
+        self.guided()
+        result = self.build()
+        self.assertTrue(result["reference_compared"])
+        self.assertTrue(result["appearance"]["review"])
+        for key in ("fold","reach"):
+            self.assertGreater(result["occlusion"][key]["samples"],0)
+        self.assertTrue((self.out/"check/reference-vs-rest.png").is_file())
+        rig = json.loads((self.out/"rig.json").read_text())
+        self.assertEqual([p["source"]["source_scale"] for p in rig["parts"]],[3,1,2])
+        with Image.open(self.out/"check/rest.png") as rest:
+            self.assertEqual(rest.getpixel((42,20))[:3],(35,69,103))
+        self.sheet.save(self.out/"guide.png")
+        with self.assertRaises(ValueError):
+            verify(self.out/"rig.json",self.root/"retry","side","right")
+
+    def test_no_guide_swap_or_unplanned_stretch(self):
+        self.guided()
+        self.sheet.paste("#87abcd",(50,26,94,39))
+        with self.assertRaisesRegex(ValueError,"arm.size"):
+            self.build()
+        self.assertFalse(self.out.exists())
+        Image.new("RGBA",(112,120),"red").save(self.root/"native.png")
+        with self.assertRaisesRegex(ValueError,"transparent"):
+            self.build()
+        with self.assertRaisesRegex(ValueError,"guide.file"):
+            native_guide({},self.root)
+
+    def test_guide_hash_before_import(self):
+        self.guided()
+        with Image.open(self.root/"native.png") as source:
+            changed = source.copy()
+        changed.putpixel((43,25),(42,32,95,255))
+        changed.save(self.root/"native.png")
+        with self.assertRaisesRegex(ValueError,"guide SHA-256"):
             self.build()
         self.assertFalse(self.out.exists())
 

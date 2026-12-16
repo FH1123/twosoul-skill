@@ -10,7 +10,7 @@ import wave
 
 from PIL import Image
 
-sys.path.insert(0,str(Path(__file__).parent/'skills'/'pixel-motion'/'scripts'))
+sys.path.insert(0,str(Path(__file__).parent/'skills'/'fh-pixel-motion'/'scripts'))
 from player import write_player
 
 

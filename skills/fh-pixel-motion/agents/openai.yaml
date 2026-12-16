@@ -1,0 +1,4 @@
+interface:
+  display_name: "FH-PixelMotion · 像素角色绑定与动画"
+  short_description: "制作横版像素角色，辅助动画、检查卡顿和断裂，重开已有移动工程"
+  default_prompt: "请用 $fh-pixel-motion 帮我做横版像素角色动画。"

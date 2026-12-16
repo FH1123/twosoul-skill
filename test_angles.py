@@ -13,7 +13,7 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
-SCRIPTS = ROOT / "skills" / "pixel-motion" / "scripts"
+SCRIPTS = ROOT / "skills" / "fh-pixel-motion" / "scripts"
 SAMPLE = ROOT / "examples" / "angles" / "charm.png"
 sys.path.insert(0, str(SCRIPTS))
 import angles

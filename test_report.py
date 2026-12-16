@@ -5,7 +5,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).parent / "skills/pixel-motion/scripts"))
+sys.path.insert(0, str(Path(__file__).parent / "skills/fh-pixel-motion/scripts"))
 import report
 
 

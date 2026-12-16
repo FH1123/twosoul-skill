@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent / "skills" / "pixel-motion" / "scripts"))
+sys.path.insert(0, str(Path(__file__).parent / "skills" / "fh-pixel-motion" / "scripts"))
 from rig import load_image, read_rig, read_rig_part, pose, verify
 
 

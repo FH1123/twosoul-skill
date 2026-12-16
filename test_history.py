@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 
-SKILL = Path(__file__).resolve().parent / "skills" / "pixel-motion"
+SKILL = Path(__file__).resolve().parent / "skills" / "fh-pixel-motion"
 CLI = SKILL / "scripts" / "motion_history.py"
 
 
@@ -128,6 +128,38 @@ class Handoff(unittest.TestCase):
         (self.root / "挂饰/angles.json").write_text("{}", encoding="utf8")
         self.assertEqual(self.action()["versions"]["v2"]["angles"]["sheet"]["status"], "changed")
         self.action("angles", "v3", *sheet, ok=False)
+
+    def test_recommendation_waits_even_after_restart_and_cannot_skip_to_new_id(self):
+        def act(kind="read", take=None, *args, **kw):
+            return self.action(kind, take, *args, actor="狐灵", action="普攻", **kw)
+        act("offer", "p1", "--option", "一拍定格", "沿用装备", "--option", "错拍回旋", "沿用装备",
+            "--option", "腾空回落", "沿用装备", "--recommend", "B", "--note", "推荐错拍，等玩家选")
+        saved = act()
+        self.assertEqual(saved["prompt"]["recommend"], "B")
+        self.assertIsNone(saved["prompt"]["selection"])
+        self.assertEqual(saved["next_step"], "choose_motion")
+        before = self.log.read_bytes()
+        act("show", "unrelated", "--preview", "跑步 A B.gif", "--note", "跳过选择", ok=False)
+        self.assertEqual(before, self.log.read_bytes())
+        act("choose", "p1", "--choice", "recommended", "--note", "玩家选了按推荐")
+        picked = act()
+        self.assertEqual(picked["prompt"]["selection"]["choice"], "B")
+        self.assertEqual(picked["next_step"], "show_direction_sheet")
+        self.assertIsNone(picked["approved"])
+        self.assertEqual(picked["rounds"], 0)
+
+    def test_recommendation_is_local_to_current_set_and_can_be_overridden(self):
+        pair = ("--option", "原地停顿", "无", "--option", "腾空回落", "无", "--note", "两种演法")
+        self.action("offer", "p1", *pair, "--recommend", "C", ok=False)
+        self.action("offer", "p1", *pair, "--recommend", "A")
+        self.action("choose", "p1", "--choice", "B", "--note", "改选另一个")
+        picked = self.action()
+        self.assertEqual(picked["prompt"]["selection"]["choice"], "B")
+        self.assertEqual(picked["next_step"], "review_poses")
+        self.offer("p2")
+        self.action("choose", "p2", "--choice", "recommended", "--note", "没有推荐", ok=False)
+        self.action("choose", "p1", "--choice", "recommended", "--note", "过期推荐", ok=False)
+        self.assertEqual(self.action()["next_step"], "choose_motion")
 
     def test_b_requires_direction_even_before_a_sheet_exists(self):
         self.action("offer", "p1", "--option", "平静", "手持", "--option", "警戒", "保留外观",

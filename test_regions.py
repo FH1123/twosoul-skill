@@ -5,9 +5,39 @@ from tempfile import TemporaryDirectory
 import unittest
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).parent / "skills/pixel-motion/scripts"))
+sys.path.insert(0, str(Path(__file__).parent / "skills/fh-pixel-motion/scripts"))
 from islands import inspect_frame
-from regions import inspect
+from regions import inspect, head_cadence
+
+
+class HeadCadenceTest(unittest.TestCase):
+    @staticmethod
+    def samples(levels):
+        return [Image.new("RGBa", (6,6), (v,v,v,255)) for v in levels]
+
+    def test_small_palette_changes_do_not_mask_long_hold(self):
+        head = self.samples([30,31,30,31,30,80])
+        shoulder = self.samples([10,16,22,28,34,40])
+        found = head_cadence(head, shoulder, [50]*6, False, 250)["review"]
+        self.assertEqual([(e["first"],e["last"],e["exit_frame"],e["ms"]) for e in found],
+                         [(1,5,6,250)])
+        self.assertFalse(head_cadence(head, head, [50]*6, False, 250)["review"])
+        self.assertFalse(head_cadence(head, shoulder, [40]*6, False, 250)["review"])
+
+    def test_hold_across_loop_with_mixed_delays(self):
+        head = self.samples([20,20,70,20,20,20])
+        shoulder = self.samples([10,16,22,28,34,40])
+        delays = [50,60,50,40,60,50]
+        found = head_cadence(head, shoulder, delays, True, 250)["review"]
+        self.assertEqual([(e["first"],e["last"],e["exit_frame"],e["ms"]) for e in found],
+                         [(4,2,3,260)])
+        self.assertFalse(head_cadence(head, shoulder, delays, False, 250)["review"])
+
+    def test_continuous_head_or_static_body(self):
+        smooth = self.samples(range(0,80,10))
+        still = self.samples([10]*8)
+        for a,b in [(smooth,smooth),(still,smooth),(smooth,still)]:
+            self.assertFalse(head_cadence(a,b,[50]*8,True,250)["review"])
 
 
 class RegionsTest(unittest.TestCase):

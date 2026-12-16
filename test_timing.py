@@ -8,7 +8,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 SAMPLE = ROOT / "examples" / "courier"
-sys.path.insert(0, str(ROOT / "skills" / "pixel-motion" / "scripts"))
+sys.path.insert(0, str(ROOT / "skills" / "fh-pixel-motion" / "scripts"))
 from timing import inspect
 
 

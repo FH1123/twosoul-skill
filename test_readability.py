@@ -8,7 +8,7 @@ import unittest
 
 from PIL import Image
 
-SCRIPTS = Path(__file__).resolve().parent/"skills/pixel-motion/scripts"
+SCRIPTS = Path(__file__).resolve().parent/"skills/fh-pixel-motion/scripts"
 sys.path.insert(0, str(SCRIPTS))
 from readability import inspect, summary
 

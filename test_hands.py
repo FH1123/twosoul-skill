@@ -7,8 +7,9 @@ import unittest
 
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent/"skills/pixel-motion/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent/"skills/fh-pixel-motion/scripts"))
 from idle import Idle
+from hands import check_hands, select_hands
 from idle_demo import example
 from rig import checked_pose, read_rig
 from sheets import unpack
@@ -52,6 +53,30 @@ class HandTests(unittest.TestCase):
         data["tests"]["reach"]["angles"]["handN"]=85
         with self.assertRaisesRegex(ValueError,"reach.*wrist bend"):
             checked_pose(data,parts,"reach",{})
+
+    def test_signed_direction_and_variant(self):
+        cfg = self.data["hands"]["handN"]
+        cfg["bend_range"] = [-5,30]
+        cfg["variants"]["open"]["bend_range"] = [-35,5]
+        self.save()
+        _,_,parts = read_rig(self.path)
+        def turn(nodes, target):
+            import math
+            x,y = nodes["handN"]["pivot"]
+            a,b = nodes["elbowN"]["pivot"]
+            u,v = nodes["handN"]["_hand"]["palm"]
+            base = math.degrees(math.atan2(v-y,u-x)-math.atan2(y-b,x-a))
+            return check_hands(nodes, {}, {}, "test", {"handN":target-base})["handN"]
+        self.assertEqual(turn(parts,20)["signed_deg"],20)
+        with self.assertRaisesRegex(ValueError,"wrist direction"):
+            turn(parts,-20)
+        self.assertEqual(turn(select_hands(parts,{"handN":"open"}),-20)["signed_deg"],-20)
+
+    def test_invalid_direction_range(self):
+        self.data["hands"]["handN"]["bend_range"] = [25,-20]
+        self.save()
+        with self.assertRaisesRegex(ValueError,"bend_range"):
+            read_rig(self.path)
 
     def test_one_bad_frame(self):
         rig = Idle(self.path)

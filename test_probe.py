@@ -10,7 +10,7 @@ import unittest
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
-SCRIPT = ROOT / "skills" / "pixel-motion" / "scripts" / "probe.py"
+SCRIPT = ROOT / "skills" / "fh-pixel-motion" / "scripts" / "probe.py"
 SAMPLE = ROOT / "examples" / "courier"
 
 
